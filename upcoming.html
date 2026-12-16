@@ -1,43 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coming Up | SmokeyJay247</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upcoming Roadmap — SmokeyJay247</title>
+  <meta name="description" content="Upcoming builds, Godot game integrations, and custom UI projects on the SmokeyJay247 roadmap." />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <header>
-    <div class="nav-container">
-      <a href="index.html" class="brand">&gt;_ SmokeyJay<span>247</span></a>
-      <nav aria-label="Main Navigation">
-        <ul>
-          <li><a href="index.html">Home</a></li>
-          <li><a href="projects.html">Current Projects</a></li>
-          <li><a href="upcoming.html" aria-current="page">Coming Up</a></li>
-        </ul>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./index.html">smokeyjay@dev:~$ <span class="cursor" aria-hidden="true"></span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="./index.html">Home</a>
+        <a href="./projects.html">Projects</a>
+        <a class="active" href="./upcoming.html">Upcoming</a>
+        <a class="nav-game-cta" href="./connect/">&gt; Play CONNECT</a>
       </nav>
     </div>
   </header>
 
-  <main>
-    <p class="tag-line">// Next On The Workbench</p>
-    <h1>Coming Up</h1>
-    <p class="lead">
-      Ideas queued up for future builds—custom hardware controllers, big-screen launchers, terminal games, and personal dashboards.
-    </p>
+  <main class="container">
+    <section class="hero">
+      <div class="terminal-badge">// DIRECTORY: /UPCOMING</div>
+      <h1>Next on the <span>Build Queue</span></h1>
+      <p>
+        Ideas and prototypes lined up next—built step by step, verified incrementally, and designed to link together cleanly.
+      </p>
+    </section>
 
-    <section id="upcoming-projects-grid" class="grid" aria-label="Upcoming Projects Roadmap">
-      <noscript>
-        <p>Enable JavaScript to load the roadmap cards, or view <code>projects.js</code> directly.</p>
-      </noscript>
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">Roadmap</h2>
+        <a href="./connect/">Try the latest playable release: &gt; CONNECT &rarr;</a>
+      </div>
+      <div id="upcoming-grid" class="cards-grid"></div>
     </section>
   </main>
 
-  <footer>
-    <p>SmokeyJay247 // Built with clean HTML, CSS &amp; JS</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-mono">SmokeyJay247 // Built with plain HTML, CSS &amp; JS</span>
+      <span><a href="./connect/">Play &gt; CONNECT</a> &middot; <a href="https://github.com/smokeyjay-dev/smokeyjay-site" target="_blank" rel="noopener noreferrer">Source</a></span>
+    </div>
   </footer>
 
-  <script src="projects.js"></script>
+  <script src="./projects.js"></script>
+  <script>
+    const upcomingGrid = document.getElementById("upcoming-grid");
+    if (upcomingGrid && Array.isArray(UPCOMING_PROJECTS)) {
+      upcomingGrid.innerHTML = UPCOMING_PROJECTS.map(renderUpcomingCard).join("");
+    }
+  </script>
 </body>
 </html>

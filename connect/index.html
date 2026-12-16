@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>&gt; CONNECT — Terminal Heist Game | SmokeyJay247</title>
+  <meta name="description" content="A 3-to-5 minute one-thumb terminal hacking heist game. Scan networks, crack per-digit locks, grab the file, and escape before Trace hits 100." />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #111622;
+      --elevated: #182032;
+      --border: #26324a;
+      --text: #eef3fb;
+      --muted: #98a6be;
+      --green: #00ff66;
+      --green-bg: rgba(0, 255, 102, 0.14);
+      --cyan: #00e5ff;
+      --cyan-bg: rgba(0, 229, 255, 0.13);
+      --amber: #ffbe0b;
+      --amber-bg: rgba(255, 190, 11, 0.15);
+      --red: #ff3b5c;
+      --red-bg: rgba(255, 59, 92, 0.16);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+      --base-scale: 1;
+    }
+
+    html.large-text {
+      --base-scale: 1.14;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: calc(15px * var(--base-scale));
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    /* Top Bar & Trace HUD */
+    .hud-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 14, 20, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 0.85rem;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .game-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--green);
+    }
+
+    .back-site-link {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.25rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .back-site-link:hover {
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 0.55rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .trace-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .trace-status {
+      font-weight: 700;
+    }
+
+    .trace-quiet { color: var(--green); }
+    .trace-watched { color: var(--amber); }
+    .trace-closing { color: var(--red); }
+
+    .trace-preview-tag {
+      font-size: 0.78rem;
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .trace-track {
+      position: relative;
+      height: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .trace-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .trace-preview-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0%;
+      width: 0%;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(255, 190, 11, 0.75),
+        rgba(255, 190, 11, 0.75) 5px,
+        rgba(255, 59, 92, 0.75) 5px,
+        rgba(255, 59, 92, 0.75) 10px
+      );
+      transition: width 0.15s ease, left 0.2s ease;
+    }
+
+    .hud-meta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .pill-badge.jammed {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: var(--cyan-bg);
+    }
+
+    /* Main Play Area */
+    .main-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0.75rem 0.85rem;
+      gap: 0.75rem;
+    }
+
+    /* Network Map Box */
+    .map-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem;
+    }
+
+    .map-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+      padding: 0 0.25rem;
+    }
+
+    #network-svg {
+      width: 100%;
+      height: 172px;
+      display: block;
+      background: radial-gradient(circle at center, rgba(0, 229, 255, 0.04), transparent 72%);
+      border-radius: 7px;
+    }
+
+    /* Contextual Tip Banner */
+    .tip-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      background: var(--cyan-bg);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      border-radius: 9px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .tip-tag {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    /* Terminal Log */
+    .terminal-log {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      min-height: 120px;
+      max-height: 185px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.32rem;
+    }
+
+    .log-line {
+      word-break: break-word;
+    }
+
+    .log-cmd {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .log-info {
+      color: var(--text);
+    }
+
+    .log-warn {
+      color: var(--amber);
+    }
+
+    .log-alert {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .log-loot {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Lock Puzzle Panel */
+    .lock-panel {
+      background: var(--surface);
+      border: 1px solid var(--cyan);
+      border-radius: 10px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .lock-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .lock-title {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--cyan);
+    }
+
+    .lock-sub {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .guess-history {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .guess-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .guess-num {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      width: 2.3rem;
+    }
+
+    .digit-boxes {
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    /* Per-Digit Marks: Symbol + Border (Greyscale safe) */
+    .mark-cell {
+      width: 48px;
+      height: 52px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      background: var(--elevated);
+    }
+
+    .mark-cell .d-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .mark-cell .d-sym {
+      font-size: 0.85rem;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .mark-right {
+      border: 2.5px solid var(--green);
+      background: var(--green-bg);
+      color: var(--text);
+    }
+
+    .mark-wrong {
+      border: 2.5px dashed var(--amber);
+      background: var(--amber-bg);
+      color: var(--text);
+    }
+
+    .mark-none {
+      border: 1.5px dotted var(--muted);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--muted);
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .current-code-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .code-slots {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .code-slot {
+      width: 48px;
+      height: 50px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #080b10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .code-slot.filled {
+      border-color: var(--cyan);
+    }
+
+    .ruled-out-note {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .digit-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
+    }
+
+    .pad-btn {
+      min-height: 50px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pad-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+    }
+
+    .pad-btn.ruled-out {
+      border-style: dashed;
+      opacity: 0.36;
+      text-decoration: line-through;
+    }
+
+    .lock-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 0.5rem;
+    }
+
+    /* Bottom Thumb Action Buttons (>=48dp) */
+    .action-dock {
+      padding: 0.75rem 0.85rem 0.95rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.48rem;
+    }
+
+    .thumb-btn {
+      min-height: 52px;
+      width: 100%;
+      padding: 0.55rem 0.85rem;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+    }
+
+    .thumb-btn:hover:not(:disabled),
+    .thumb-btn:focus-visible:not(:disabled) {
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    .thumb-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .thumb-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .thumb-btn.primary {
+      background: var(--green-bg);
+      border-color: var(--green);
+    }
+
+    .thumb-btn.primary .btn-main {
+      color: var(--green);
+    }
+
+    .thumb-btn.danger-hint {
+      border-color: rgba(255, 190, 11, 0.55);
+    }
+
+    .thumb-btn.tutorial-lit {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px rgba(0, 255, 102, 0.25);
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(0, 255, 102, 0.25); }
+      50% { box-shadow: 0 0 0 5px rgba(0, 255, 102, 0.08); }
+    }
+
+    .btn-left {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .btn-main {
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .btn-cmd {
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .btn-cost {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.22rem 0.55rem;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .cost-free { color: var(--green); }
+    .cost-trace { color: var(--amber); }
+
+    /* Optional CLI Input Bar */
+    .cli-form {
+      display: flex;
+      gap: 0.45rem;
+      margin-top: 0.2rem;
+    }
+
+    .cli-input {
+      flex: 1;
+      min-height: 44px;
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 0.75rem;
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+    }
+
+    .cli-input:focus {
+      outline: none;
+      border-color: var(--green);
+    }
+
+    .cli-send {
+      min-height: 44px;
+      padding: 0 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Modals / Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 8, 13, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      color: var(--green);
+    }
+
+    .modal-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .select-box, .seed-input {
+      background: #080b10;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      min-height: 40px;
+    }
+
+    .summary-box {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .command-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .command-table th, .command-table td {
+      text-align: left;
+      padding: 0.4rem 0.45rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .command-table th {
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-header">
+      <div class="hud-top-row">
+        <div class="game-brand">
+          <span>&gt; CONNECT</span>
+          <a class="back-site-link" href="../index.html">&larr; Site</a>
+        </div>
+        <div class="hud-controls">
+          <button class="icon-btn" id="btn-text-size" type="button" title="Toggle text size" aria-label="Toggle text size">A+</button>
+          <button class="icon-btn" id="btn-menu" type="button" title="Heist setup and options" aria-label="Open heist setup">Setup</button>
+          <button class="icon-btn" id="btn-help" type="button" title="Help for this screen" aria-label="Help">?</button>
+        </div>
+      </div>
+
+      <div class="trace-label-row">
+        <span id="trace-status-text" class="trace-status trace-quiet">Trace 0 &middot; Quiet</span>
+        <span id="trace-preview-text" class="trace-preview-tag" aria-live="polite"></span>
+      </div>
+
+      <div class="trace-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="trace-bar">
+        <div class="trace-fill" id="trace-fill"></div>
+        <div class="trace-preview-fill" id="trace-preview-fill"></div>
+      </div>
+
+      <div class="hud-meta-strip">
+        <span class="pill-badge" id="hud-mode-badge">Standard &middot; Seed: --</span>
+        <span class="pill-badge" id="hud-loot-badge">Loot: &pound;0</span>
+        <span class="pill-badge" id="hud-bank-badge">Banked: &pound;0</span>
+      </div>
+    </header>
+
+    <!-- Main Play Area -->
+    <main class="main-stage">
+      <!-- Network Map -->
+      <section class="map-panel" aria-label="Network map">
+        <div class="map-header">
+          <span id="map-location-label">Location: HOME</span>
+          <span id="map-jam-label"></span>
+        </div>
+        <svg id="network-svg" viewBox="0 0 460 175" role="img" aria-label="Network topology graph"></svg>
+      </section>
+
+      <!-- Moment-of-need Tip -->
+      <div class="tip-banner" id="tip-banner">
+        <span class="tip-tag">TIP:</span>
+        <span id="tip-text">Tap Look around (scan) to reveal nearby computers.</span>
+      </div>
+
+      <!-- Terminal Log -->
+      <section class="terminal-log" id="terminal-log" aria-label="Terminal output" aria-live="polite"></section>
+
+      <!-- Active Lock Puzzle (Hidden while exploring) -->
+      <section class="lock-panel" id="lock-panel" style="display: none;" aria-label="Lock puzzle">
+        <div class="lock-title-row">
+          <span class="lock-title" id="lock-header">VAULT lock &middot; 6 guesses left</span>
+          <span class="lock-sub" id="lock-rules-label">4 digits (1-6), no repeats</span>
+        </div>
+
+        <div class="guess-history" id="guess-history"></div>
+
+        <div class="legend-strip">
+          <span>&#9679; Right spot (solid)</span>
+          <span>&#9680; Wrong spot (dashed)</span>
+          <span id="legend-none-text">&minus; Not in code</span>
+        </div>
+
+        <div class="current-code-row">
+          <span class="lock-sub">Your next code</span>
+          <div class="code-slots" id="code-slots"></div>
+          <div class="ruled-out-note" id="ruled-out-note"></div>
+        </div>
+
+        <div class="digit-pad" id="digit-pad"></div>
+
+        <div class="lock-action-row">
+          <button class="thumb-btn" id="btn-del-digit" type="button">
+            <span class="btn-left"><span class="btn-main">Delete</span><span class="btn-cmd">clear digit</span></span>
+          </button>
+          <button class="thumb-btn primary" id="btn-submit-code" type="button">
+            <span class="btn-left">
+              <span class="btn-main" id="btn-submit-label">Try this code</span>
+              <span class="btn-cmd" id="btn-submit-cmd">enter digits</span>
+            </span>
+            <span class="btn-cost cost-trace">+3 if wrong</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Thumb Action Dock -->
+    <footer class="action-dock">
+      <div class="action-grid" id="action-buttons"></div>
+
+      <form class="cli-form" id="cli-form" autocomplete="off">
+        <input class="cli-input" id="cli-input" type="text" placeholder="Optional: type command (e.g. scan, guess 1234)..." aria-label="Type terminal command" />
+        <button class="cli-send" type="submit">Run</button>
+      </form>
+    </footer>
+  </div>
+
+  <!-- Help Modal (?) -->
+  <div class="modal-backdrop hidden" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card">
+      <h2 id="help-title">Field Manual &amp; Commands</h2>
+      <p id="help-context-tip">Passive trace pauses while this window is open.</p>
+      <table class="command-table">
+        <thead>
+          <tr><th>Button / Command</th><th>Action</th><th>Trace</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Look around / <code>scan</code></td><td>Shows neighbouring computers</td><td>+4</td></tr>
+          <tr><td>Go to / <code>connect &lt;name&gt;</code></td><td>Move to unlocked computer</td><td>+6</td></tr>
+          <tr><td>Crack / <code>crack &lt;name&gt;</code></td><td>Open lock puzzle</td><td>Free</td></tr>
+          <tr><td>Try code / <code>guess 1234</code></td><td>Test digits on open lock</td><td>+3 if wrong</td></tr>
+          <tr><td>List / <code>ls</code></td><td>List files on computer</td><td>Free</td></tr>
+          <tr><td>Take file / <code>download &lt;file&gt;</code></td><td>Grab target or bonus loot</td><td>+10</td></tr>
+          <tr><td>Leave / <code>disconnect</code></td><td>Bank loot &amp; end run safely</td><td>Free</td></tr>
+          <tr><td>Help / <code>help</code></td><td>Open this reference</td><td>Free</td></tr>
+        </tbody>
+      </table>
+      <p>
+        <strong>Trace levels:</strong> Quiet (0&ndash;39) &middot; Watched (40&ndash;69) &middot; Closing in (70&ndash;99) &middot; Caught (100, loses this run&rsquo;s loot only).
+      </p>
+      <button class="thumb-btn primary" id="btn-close-help" type="button">
+        <span class="btn-left"><span class="btn-main">Resume Heist</span><span class="btn-cmd">passive trace resumes</span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Setup / New Run Modal -->
+  <div class="modal-backdrop hidden" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-card">
+      <h2 id="setup-title">Heist Setup</h2>
+      <p>Choose a difficulty or launch today&rsquo;s shared Daily Heist seed.</p>
+
+      <div class="setting-row">
+        <label for="select-difficulty"><strong>Difficulty</strong></label>
+        <select id="select-difficulty" class="select-box">
+          <option value="tutorial">Tutorial (First Heist &middot; 60s)</option>
+          <option value="easy">Easy (3 digits, 1&ndash;5)</option>
+          <option value="standard" selected>Standard (4 digits, 1&ndash;6)</option>
+          <option value="hard">Hard (4 digits, repeats allowed)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="input-seed"><strong>Network Seed</strong></label>
+        <div style="display:flex; gap:0.4rem;">
+          <input id="input-seed" class="seed-input" type="text" style="width:125px;" placeholder="e.g. HEIST42" />
+          <button type="button" class="icon-btn" id="btn-daily-seed" title="Use today's UTC Daily Heist seed">Daily</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Relaxed Mode</strong>
+          <div style="font-size:0.78rem; color:var(--muted);">Turns off passive +0.1/s trace timer</div>
+        </div>
+        <input id="check-relaxed" type="checkbox" style="width:22px; height:22px; accent-color:var(--green);" />
+      </div>
+
+      <button class="thumb-btn primary" id="btn-start-run" type="button">
+        <span class="btn-left"><span class="btn-main">Start New Heist</span><span class="btn-cmd">generate seeded network</span></span>
+      </button>
+
+      <button class="thumb-btn" id="btn-close-setup" type="button">
+        <span class="btn-left"><span class="btn-main">Cancel</span><span class="btn-cmd">return to current run</span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- End of Run Summary Modal -->
+  <div class="modal-backdrop hidden" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="modal-card">
+      <h2 id="end-title">HEIST COMPLETE</h2>
+      <p id="end-reason">You disconnected cleanly before security locked onto your signal.</p>
+      <div class="summary-box" id="end-stats"></div>
+
+      <button class="thumb-btn primary" id="btn-copy-discord" type="button">
+        <span class="btn-left">
+          <span class="btn-main" id="copy-discord-label">Copy Result for Discord</span>
+          <span class="btn-cmd">paste into Smokeys-24/7-Heaven</span>
+        </span>
+      </button>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+        <button class="thumb-btn" id="btn-same-map" type="button">
+          <span class="btn-left"><span class="btn-main">Same Map</span><span class="btn-cmd">retry seed</span></span>
+        </button>
+        <button class="thumb-btn" id="btn-new-map" type="button">
+          <span class="btn-left"><span class="btn-main">New Map</span><span class="btn-cmd">fresh seed</span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. PURE LOGIC LAYER (Mirrors logic/lock.gd, logic/network.gd, session.gd)
+       ======================================================================== */
+    const Mark = { NONE: 0, WRONG_SPOT: 1, RIGHT_SPOT: 2 };
+
+    // Exact two-pass marking function from guide page 11
+    function evaluateMarks(secret, guess) {
+      const len = secret.length;
+      const result = new Array(len).fill(Mark.NONE);
+      const spare = {};
+
+      // First pass: right spot. Count secret digits left over.
+      for (let i = 0; i < len; i++) {
+        if (guess[i] === secret[i]) {
+          result[i] = Mark.RIGHT_SPOT;
+        } else {
+          const ch = secret[i];
+          spare[ch] = (spare[ch] || 0) + 1;
+        }
+      }
+
+      // Second pass: each leftover can only be claimed once.
+      for (let i = 0; i < len; i++) {
+        if (result[i] !== Mark.RIGHT_SPOT) {
+          const ch = guess[i];
+          if ((spare[ch] || 0) > 0) {
+            result[i] = Mark.WRONG_SPOT;
+            spare[ch] -= 1;
+          }
+        }
+      }
+      return result;
+    }
+
+    // Deterministic PRNG (Mulberry32) so same seed always builds same network
+    function hashSeed(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return function() {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        return ((h ^= h >>> 16) >>> 0) / 4294967296;
+      };
+    }
+
+    const LEVELS = {
+      tutorial: { label: "Tutorial", len: 3, maxDigit: 4, repeats: false, maxGuesses: 4, passive: false },
+      easy:     { label: "Easy",     len: 3, maxDigit: 5, repeats: false, maxGuesses: 5, passive: true },
+      standard: { label: "Standard", len: 4, maxDigit: 6, repeats: false, maxGuesses: 6, passive: true },
+      hard:     { label: "Hard",     len: 4, maxDigit: 6, repeats: true,  maxGuesses: 5, passive: true }
+    };
+
+    function generateSecretCode(rng, levelKey) {
+      const cfg = LEVELS[levelKey] || LEVELS.standard;
+      const pool = [];
+      for (let d = 1; d <= cfg.maxDigit; d++) pool.push(String(d));
+      let code = "";
+      for (let i = 0; i < cfg.len; i++) {
+        const idx = Math.floor(rng() * pool.length);
+        code += pool[idx];
+        if (!cfg.repeats) pool.splice(idx, 1);
+      }
+      return code;
+    }
+
+    function getDailySeedString() {
+      const now = new Date();
+      const y = now.getUTCFullYear();
+      const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(now.getUTCDate()).padStart(2, "0");
+      return `DAILY-${y}-${m}-${d}`;
+    }
+
+    function randomSeedString() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "NET-";
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    // Build seeded network map (6 computers, guaranteed reachable, BFS furthest target)
+    function buildNetwork(seedStr, levelKey) {
+      const rng = hashSeed(`${seedStr}:${levelKey}`);
+
+      if (levelKey === "tutorial") {
+        // Guided 60-90 second first heist
+        const nodes = [
+          {
+            id: "home", name: "HOME", x: 110, y: 92,
+            locked: false, code: "", special: null,
+            discovered: true, scanned: false,
+            files: []
+          },
+          {
+            id: "vault", name: "VAULT", x: 330, y: 92,
+            locked: true, code: generateSecretCode(rng, "tutorial"), special: "target",
+            discovered: false, scanned: false,
+            files: [{ id: "payload.dat", name: "payload.dat", value: 500, isTarget: true, taken: false }]
+          }
+        ];
+        return {
+          nodes,
+          edges: [["home", "vault"]],
+          targetId: "vault"
+        };
+      }
+
+      const namePool = ["MAILBOX", "PRINTER", "ARCHIVE", "SERVER", "TERMINAL", "GATEWAY", "BACKUP", "PROXY"];
+      // Shuffle names deterministically
+      for (let i = namePool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [namePool[i], namePool[j]] = [namePool[j], namePool[i]];
+      }
+
+      const nodeCount = 6;
+      const nodes = [{
+        id: "home", name: "HOME", x: 64, y: 88,
+        locked: false, code: "", special: null,
+        discovered: true, scanned: false,
+        files: []
+      }];
+
+      const edges = [];
+      const coords = [
+        { x: 64, y: 88 },
+        { x: 165, y: 42 },
+        { x: 165, y: 136 },
+        { x: 280, y: 42 },
+        { x: 280, y: 136 },
+        { x: 394, y: 88 }
+      ];
+
+      // Link each new computer to an earlier one (guaranteed connected tree)
+      for (let i = 1; i < nodeCount; i++) {
+        const label = namePool[i - 1];
+        const parentIdx = Math.floor(rng() * i);
+        nodes.push({
+          id: label.toLowerCase(),
+          name: label,
+          x: coords[i].x,
+          y: coords[i].y,
+          locked: false,
+          code: "",
+          special: null,
+          discovered: false,
+          scanned: false,
+          files: []
+        });
+        edges.push([nodes[parentIdx].id, label.toLowerCase()]);
+      }
+
+      // Add 2 extra shortcut edges for tactical route choices
+      const extraPairs = [[1, 2], [2, 3], [1, 4], [3, 4]];
+      for (const [a, b] of extraPairs) {
+        if (rng() > 0.45) {
+          const idA = nodes[a].id;
+          const idB = nodes[b].id;
+          const exists = edges.some(([u, v]) => (u === idA && v === idB) || (u === idB && v === idA));
+          if (!exists) edges.push([idA, idB]);
+        }
+      }
+
+      // Breadth-first search from HOME to place target file on furthest computer
+      const dist = { home: 0 };
+      const queue = ["home"];
+      while (queue.length > 0) {
+        const curr = queue.shift();
+        for (const [u, v] of edges) {
+          const next = u === curr ? v : (v === curr ? u : null);
+          if (next && dist[next] === undefined) {
+            dist[next] = dist[curr] + 1;
+            queue.push(next);
+          }
+        }
+      }
+
+      let furthest = nodes[nodeCount - 1];
+      for (const n of nodes) {
+        if ((dist[n.id] || 0) >= (dist[furthest.id] || 0)) {
+          furthest = n;
+        }
+      }
+
+      // Rename furthest node VAULT and lock it
+      furthest.id = "vault";
+      furthest.name = "VAULT";
+      furthest.locked = true;
+      furthest.code = generateSecretCode(rng, levelKey);
+      furthest.special = "target";
+      furthest.files.push({
+        id: "blackbook.enc",
+        name: "blackbook.enc",
+        value: 1000,
+        isTarget: true,
+        taken: false
+      });
+      // Update edge references to 'vault'
+      const oldLastId = nodes[nodeCount - 1].id;
+      for (const e of edges) {
+        if (e[0] === oldLastId) e[0] = "vault";
+        if (e[1] === oldLastId) e[1] = "vault";
+      }
+
+      // Pick a second locked computer + variety nodes (Second file, Cache, Tripwire, Camera)
+      const candidates = nodes.filter(n => n.id !== "home" && n.id !== "vault");
+      if (candidates.length > 0) {
+        const secondLock = candidates[0];
+        secondLock.locked = true;
+        secondLock.code = generateSecretCode(rng, levelKey);
+        secondLock.files.push({
+          id: "ledger_v2.db",
+          name: "ledger_v2.db",
+          value: 750,
+          isTarget: true,
+          taken: false
+        });
+      }
+      if (candidates.length > 1) {
+        candidates[1].special = "cache";
+        candidates[1].files.push({
+          id: "crypto_keys.bin",
+          name: "crypto_keys.bin",
+          value: 350,
+          isTarget: false,
+          taken: false
+        });
+      }
+      if (candidates.length > 2 && levelKey !== "easy") {
+        candidates[2].special = "tripwire";
+      }
+      if (candidates.length > 3) {
+        candidates[3].special = "camera";
+        candidates[3].cameraOff = false;
+      }
+
+      return { nodes, edges, targetId: "vault" };
+    }
+
+    // Friendly Levenshtein typo helper ("Did you mean scan?")
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          dp[i][j] = a[i - 1] === b[j - 1]
+            ? dp[i - 1][j - 1]
+            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        }
+      }
+      return dp[m][n];
+    }
+
+    /* ========================================================================
+       2. GAME STATE & PERSISTENCE (Autosaves to localStorage)
+       ======================================================================== */
+    const STORAGE_KEY = "smokeyjay_connect_state_v1";
+
+    let state = null;
+    let previewDelta = 0;
+    let pausedByModal = false;
+
+    function createInitialState(levelKey, seedStr, relaxed, existingBank = 0, tutorialDone = false) {
+      const cleanSeed = (seedStr || randomSeedString()).trim().toUpperCase();
+      const net = buildNetwork(cleanSeed, levelKey);
+      return {
+        version: 1,
+        levelKey,
+        seed: cleanSeed,
+        relaxed: Boolean(relaxed),
+        tutorialDone: Boolean(tutorialDone),
+        tutorialStep: levelKey === "tutorial" ? 1 : 0,
+        trace: 0,
+        loot: 0,
+        bankedTotal: existingBank,
+        currentNodeId: "home",
+        network: net,
+        activeLockNodeId: null,
+        lockGuesses: [], // [{ code, marks }]
+        currentDigits: [],
+        revealedDigits: {}, // index -> digit string
+        cameraJamSeconds: 0,
+        scrubUsed: false,
+        log: [
+          { type: "info", text: `Connected to gateway [${cleanSeed}] (${LEVELS[levelKey].label}).` },
+          { type: "info", text: "Type 'help' or tap ? anytime. Every button shows its trace cost upfront." }
+        ],
+        tip: levelKey === "tutorial"
+          ? "Step 1 of 5: Tap Look around (scan) to reveal nearby computers."
+          : "Tap Look around (scan) to map adjacent computers.",
+        gameOver: false,
+        won: false,
+        endReason: "",
+        lastSecretRevealed: "",
+        stats: { scans: 0, moves: 0, wrongGuesses: 0, filesTaken: 0 }
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.version === 1 && parsed.network) return parsed;
+        }
+      } catch (_) {}
+      // Default: First Heist = Tutorial
+      return createInitialState("tutorial", "FIRST-HEIST", false, 0, false);
+    }
+
+    /* ========================================================================
+       3. COMMAND EXECUTION ENGINE (Unified path for buttons & CLI typing)
+       ======================================================================== */
+    function addLog(type, text) {
+      state.log.push({ type, text });
+      if (state.log.length > 60) state.log.shift();
+    }
+
+    function getNode(id) {
+      return state.network.nodes.find(n => n.id === id);
+    }
+
+    function getNeighbours(nodeId) {
+      const ids = [];
+      for (const [u, v] of state.network.edges) {
+        if (u === nodeId) ids.push(v);
+        else if (v === nodeId) ids.push(u);
+      }
+      return ids.map(getNode).filter(Boolean);
+    }
+
+    function addTrace(amount, reasonText) {
+      state.trace = Math.min(100, Math.round((state.trace + amount) * 10) / 10);
+      if (state.trace >= 100 && !state.gameOver) {
+        triggerEnd(false, reasonText || "Trace hit 100% and security traced your connection.");
+      }
+    }
+
+    function triggerEnd(won, reasonText) {
+      state.gameOver = true;
+      state.won = won;
+      state.endReason = reasonText;
+      if (won) {
+        state.bankedTotal += state.loot;
+        if (state.levelKey === "tutorial") state.tutorialDone = true;
+      } else {
+        // Losing is small: lose only this run's loot, never saved progress
+        state.loot = 0;
+      }
+      const targetNode = getNode(state.network.targetId);
+      state.lastSecretRevealed = targetNode && targetNode.code ? targetNode.code : "";
+      saveState();
+      showEndModal();
+    }
+
+    function runCommand(rawInput) {
+      if (state.gameOver) return;
+      const trimmed = rawInput.trim();
+      if (!trimmed) return;
+
+      addLog("cmd", `> ${trimmed}`);
+      const parts = trimmed.toLowerCase().split(/\s+/);
+      const verb = parts[0];
+      const arg = parts.slice(1).join(" ");
+
+      const validVerbs = ["help", "?", "scan", "connect", "crack", "guess", "ls", "download", "disconnect", "hint", "back", "jam", "scrub"];
+
+      if (verb === "help" || verb === "?") {
+        openHelpModal();
+        renderAll();
+        return;
+      }
+
+      // If inside a lock puzzle, handle lock commands
+      if (state.activeLockNodeId) {
+        const lockNode = getNode(state.activeLockNodeId);
+        if (verb === "back" || verb === "exit" || verb === "leave") {
+          state.activeLockNodeId = null;
+          state.currentDigits = [];
+          addLog("info", `Stepped back from ${lockNode.name} lock.`);
+          saveState();
+          renderAll();
+          return;
+        }
+        if (verb === "hint") {
+          useLockHint();
+          return;
+        }
+        if (verb === "guess") {
+          submitGuessString(arg);
+          return;
+        }
+        if (/^\d+$/.test(verb)) {
+          submitGuessString(verb);
+          return;
+        }
+        addLog("warn", `You are cracking ${lockNode.name}. Enter a ${LEVELS[state.levelKey].len}-digit code (e.g. guess 1234), type 'hint', or 'back'.`);
+        renderAll();
+        return;
+      }
+
+      // Exploration commands
+      if (verb === "scan") {
+        const here = getNode(state.currentNodeId);
+        here.scanned = true;
+        const neighbours = getNeighbours(here.id);
+        neighbours.forEach(n => { n.discovered = true; });
+        state.stats.scans += 1;
+        addTrace(4, "Scanning the network pushed Trace to 100.");
+        if (state.gameOver) return;
+
+        const names = neighbours.map(n => {
+          let label = n.name;
+          if (n.locked) label += " [LOCKED]";
+          if (n.special === "tripwire") label += " [TRIPWIRE +15]";
+          if (n.special === "cache") label += " [CACHE]";
+          if (n.special === "camera") label += " [CAMERA]";
+          return label;
+        });
+        addLog("info", `Scan from ${here.name}: found ${names.join(", ") || "no new computers"}.`);
+
+        const lockedNear = neighbours.find(n => n.locked);
+        if (state.levelKey === "tutorial" && state.tutorialStep === 1) {
+          state.tutorialStep = 2;
+          state.tip = "Step 2 of 5: VAULT is locked. Tap Crack VAULT (free) to open its 3-digit lock.";
+        } else if (lockedNear) {
+          state.tip = `${lockedNear.name} is locked. Tap Crack ${lockedNear.name} to break in.`;
+        } else {
+          state.tip = "Tap a discovered computer to move there (+6 trace).";
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      if (verb === "connect") {
+        if (!arg) {
+          addLog("warn", "Specify a computer name, e.g. connect mailbox");
+          renderAll();
+          return;
+        }
+        const neighbours = getNeighbours(state.currentNodeId);
+        const target = neighbours.find(n => n.discovered && (n.id === arg || n.name.toLowerCase() === arg));
+        if (!target) {
+          addLog("warn", `Cannot reach '${arg}' from here. Scan first or pick a linked computer.`);
+          renderAll();
+          return;
+        }
+        if (target.locked) {
+          addLog("warn", `${target.name} is locked. Crack it first with: crack ${target.id}`);
+          state.tip = `${target.name} is locked. Tap Crack ${target.name} (free).`;
+          renderAll();
+          return;
+        }
+        state.currentNodeId = target.id;
+        state.stats.moves += 1;
+        addTrace(6, `Moving to ${target.name} pushed Trace to 100.`);
+        if (state.gameOver) return;
+
+        addLog("info", `Connected to ${target.name}.`);
+        if (target.special === "tripwire" && !target.tripwireTriggered) {
+          target.tripwireTriggered = true;
+          addLog("alert", `TRIPWIRE triggered on ${target.name}! +15 Trace.`);
+          addTrace(15, `The tripwire on ${target.name} pushed Trace to 100.`);
+          if (state.gameOver) return;
+        }
+        if (target.special === "camera" && !target.cameraOff) {
+          state.tip = "Camera node detected! You can switch off the camera to pause passive trace for 30s.";
+        } else if (target.files.some(f => !f.taken)) {
+          const f = target.files.find(x => !x.taken);
+          state.tip = `File found: ${f.name} (£${f.value}). Tap Take file (+10 trace).`;
+        } else {
+          state.tip = "Look around (scan) here to uncover deeper links.";
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      if (verb === "crack") {
+        const neighbours = getNeighbours(state.currentNodeId);
+        const here = getNode(state.currentNodeId);
+        const target = [here, ...neighbours].find(n => n.discovered && n.locked && (!arg || n.id === arg || n.name.toLowerCase() === arg));
+        if (!target) {
+          addLog("warn", "No locked computer selected or in range.");
+          renderAll();
+          return;
+        }
+        openLockPuzzle(target.id);
+        return;
+      }
+
+      if (verb === "ls") {
+        const here = getNode(state.currentNodeId);
+        const avail = here.files.filter(f => !f.taken);
+        if (avail.length === 0) {
+          addLog("info", `No files stored on ${here.name}.`);
+        } else {
+          addLog("info", `Files on ${here.name}: ${avail.map(f => `${f.name} (£${f.value})`).join(", ")}`);
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      if (verb === "download") {
+        const here = getNode(state.currentNodeId);
+        const avail = here.files.filter(f => !f.taken);
+        const file = avail.find(f => !arg || f.name.toLowerCase() === arg || f.id === arg);
+        if (!file) {
+          addLog("warn", "No downloadable file here.");
+          renderAll();
+          return;
+        }
+        file.taken = true;
+        state.loot += file.value;
+        state.stats.filesTaken += 1;
+        addTrace(10, `Downloading ${file.name} pushed Trace to 100.`);
+        if (state.gameOver) return;
+
+        addLog("loot", `Downloaded ${file.name} (+£${file.value}). Current bag: £${state.loot}.`);
+        if (state.levelKey === "tutorial") {
+          state.tutorialStep = 5;
+          state.tip = "Step 5 of 5: Target secured! Tap Leave (disconnect) to bank your loot safely.";
+        } else {
+          const remainingTargets = state.network.nodes.some(n => n.files.some(f => f.isTarget && !f.taken));
+          state.tip = remainingTargets
+            ? "Target secured! Leave safely now with your loot, or risk pushing deeper for a second file."
+            : "All primary payloads grabbed! Tap Leave (disconnect) before Trace hits 100.";
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      if (verb === "jam") {
+        const here = getNode(state.currentNodeId);
+        if (here.special !== "camera" || here.cameraOff) {
+          addLog("warn", "No active security camera on this computer.");
+          renderAll();
+          return;
+        }
+        here.cameraOff = true;
+        state.cameraJamSeconds = 30;
+        addLog("loot", "Camera loop injected: passive trace frozen for 30 seconds.");
+        state.tip = "Passive trace frozen for 30s! Move fast.";
+        saveState();
+        renderAll();
+        return;
+      }
+
+      if (verb === "scrub") {
+        if (state.scrubUsed) {
+          addLog("warn", "Signal scrub already used on this run.");
+          renderAll();
+          return;
+        }
+        state.scrubUsed = true;
+        state.trace = Math.max(0, Math.round((state.trace - 20) * 10) / 10);
+        addLog("loot", "Signal scrubbed: -20 Trace.");
+        saveState();
+        renderAll();
+        return;
+      }
+
+      if (verb === "disconnect") {
+        addLog("loot", `Disconnected safely with £${state.loot}.`);
+        triggerEnd(true, `Disconnected cleanly with £${state.loot} banked.`);
+        return;
+      }
+
+      // Friendly typo suggestion
+      let bestMatch = null;
+      let bestDist = 3;
+      for (const candidate of validVerbs) {
+        const d = levenshtein(verb, candidate);
+        if (d < bestDist) {
+          bestDist = d;
+          bestMatch = candidate;
+        }
+      }
+      if (bestMatch) {
+        addLog("warn", `I don't know '${verb}'. Did you mean ${bestMatch}?`);
+      } else {
+        addLog("warn", `Unknown command '${verb}'. Tap ? or type help.`);
+      }
+      renderAll();
+    }
+
+    /* ========================================================================
+       4. LOCK PUZZLE LOGIC & RENDERING
+       ======================================================================== */
+    function openLockPuzzle(nodeId) {
+      const node = getNode(nodeId);
+      state.activeLockNodeId = nodeId;
+      state.lockGuesses = [];
+      state.currentDigits = [];
+      state.revealedDigits = {};
+      addLog("info", `Opened lock on ${node.name}.`);
+      if (state.levelKey === "tutorial") {
+        state.tutorialStep = 3;
+        state.tip = "Step 3 of 5: Tap 3 digits and Try this code. ● = right spot, ◐ = wrong spot, − = not in code.";
+      } else {
+        state.tip = "Every digit gets its own mark. Wrong guesses add +3 trace.";
+      }
+      saveState();
+      renderAll();
+    }
+
+    function useLockHint() {
+      const node = getNode(state.activeLockNodeId);
+      if (!node) return;
+      const secret = node.code;
+      // Find first unpinned position
+      let targetIdx = -1;
+      for (let i = 0; i < secret.length; i++) {
+        const alreadyRight = state.lockGuesses.some(g => g.marks[i] === Mark.RIGHT_SPOT);
+        if (!alreadyRight && state.revealedDigits[i] === undefined) {
+          targetIdx = i;
+          break;
+        }
+      }
+      if (targetIdx === -1) {
+        addLog("warn", "All digits are already known!");
+        renderAll();
+        return;
+      }
+      addTrace(10, "Using a lock hint pushed Trace to 100.");
+      if (state.gameOver) return;
+
+      state.revealedDigits[targetIdx] = secret[targetIdx];
+      state.currentDigits[targetIdx] = secret[targetIdx];
+      addLog("loot", `Hint (+10 trace): position ${targetIdx + 1} is '${secret[targetIdx]}'.`);
+      saveState();
+      renderAll();
+    }
+
+    function submitGuessString(codeStr) {
+      const node = getNode(state.activeLockNodeId);
+      const cfg = LEVELS[state.levelKey];
+      if (!node) return;
+
+      if (!codeStr || codeStr.length !== cfg.len || !/^\d+$/.test(codeStr)) {
+        addLog("warn", `Enter ${cfg.len} digits between 1 and ${cfg.maxDigit}.`);
+        renderAll();
+        return;
+      }
+      for (const ch of codeStr) {
+        const d = Number(ch);
+        if (d < 1 || d > cfg.maxDigit) {
+          addLog("warn", `Digits must be between 1 and ${cfg.maxDigit}.`);
+          renderAll();
+          return;
+        }
+      }
+
+      const marks = evaluateMarks(node.code, codeStr);
+      state.lockGuesses.push({ code: codeStr, marks });
+      state.currentDigits = [];
+
+      const solved = marks.every(m => m === Mark.RIGHT_SPOT);
+      if (solved) {
+        node.locked = false;
+        state.activeLockNodeId = null;
+        state.currentNodeId = node.id;
+        addLog("loot", `UNLOCKED ${node.name}! Connected inside.`);
+        if (state.levelKey === "tutorial") {
+          state.tutorialStep = 4;
+          state.tip = "Step 4 of 5: Lock cracked! Tap Take file (download) to grab payload.dat.";
+        } else if (node.files.some(f => !f.taken)) {
+          const f = node.files.find(x => !x.taken);
+          state.tip = `Inside ${node.name}! Tap Take file (${f.name}) for £${f.value}.`;
+        } else {
+          state.tip = `Inside ${node.name}. Look around (scan) to check onward links.`;
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      // Wrong guess: +3 trace
+      state.stats.wrongGuesses += 1;
+      addLog("warn", `Code ${codeStr} rejected (+3 trace).`);
+      addTrace(3, `A wrong code on ${node.name} pushed Trace to 100.`);
+      if (state.gameOver) return;
+
+      // Check out of guesses
+      if (state.lockGuesses.length >= cfg.maxGuesses) {
+        const rng = hashSeed(`${state.seed}:reset:${state.stats.wrongGuesses}`);
+        node.code = generateSecretCode(rng, state.levelKey);
+        state.lockGuesses = [];
+        state.revealedDigits = {};
+        addLog("alert", `Out of guesses! ${node.name} rotated its code (+15 trace).`);
+        addTrace(15, `Running out of guesses on ${node.name} pushed Trace to 100.`);
+        if (state.gameOver) return;
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function computeRuledOutDigits() {
+      const cfg = LEVELS[state.levelKey];
+      // Rule from guide page 12: Only cross off a digit if NO copy of it got a mark in that guess
+      const ruledOut = new Set();
+      if (cfg.repeats) return ruledOut; // On Hard repeats, '-' means 'no more of these'
+
+      for (const g of state.lockGuesses) {
+        const digitsInGuess = new Set(g.code.split(""));
+        for (const d of digitsInGuess) {
+          let anyMarked = false;
+          for (let i = 0; i < g.code.length; i++) {
+            if (g.code[i] === d && g.marks[i] !== Mark.NONE) {
+              anyMarked = true;
+              break;
+            }
+          }
+          if (!anyMarked) ruledOut.add(d);
+        }
+      }
+      return ruledOut;
+    }
+
+    /* ========================================================================
+       5. UI RENDERING
+       ======================================================================== */
+    function renderTraceHud() {
+      const t = Math.floor(state.trace);
+      const statusEl = document.getElementById("trace-status-text");
+      const fillEl = document.getElementById("trace-fill");
+      const prevFillEl = document.getElementById("trace-preview-fill");
+      const prevTextEl = document.getElementById("trace-preview-text");
+      const barEl = document.getElementById("trace-bar");
+
+      let label = "Quiet";
+      let cls = "trace-quiet";
+      let color = "var(--green)";
+      if (state.trace >= 70) {
+        label = "Closing in";
+        cls = "trace-closing";
+        color = "var(--red)";
+      } else if (state.trace >= 40) {
+        label = "Watched";
+        cls = "trace-watched";
+        color = "var(--amber)";
+      }
+
+      statusEl.textContent = `Trace ${t} · ${label}`;
+      statusEl.className = `trace-status ${cls}`;
+      fillEl.style.width = `${Math.min(100, state.trace)}%`;
+      fillEl.style.background = color;
+      barEl.setAttribute("aria-valuenow", String(t));
+
+      if (previewDelta > 0) {
+        const clamped = Math.min(100 - state.trace, previewDelta);
+        prevFillEl.style.left = `${Math.min(100, state.trace)}%`;
+        prevFillEl.style.width = `${Math.max(0, clamped)}%`;
+        prevTextEl.textContent = `Preview: +${previewDelta} -> ${Math.min(100, Math.round(state.trace + previewDelta))}`;
+      } else {
+        prevFillEl.style.width = "0%";
+        prevTextEl.textContent = state.relaxed ? "Relaxed mode" : "";
+      }
+
+      document.getElementById("hud-mode-badge").textContent = `${LEVELS[state.levelKey].label} · ${state.seed}`;
+      document.getElementById("hud-loot-badge").textContent = `Bag: £${state.loot}`;
+      document.getElementById("hud-bank-badge").textContent = `Banked: £${state.bankedTotal}`;
+    }
+
+    function renderNetworkSvg() {
+      const svg = document.getElementById("network-svg");
+      const here = getNode(state.currentNodeId);
+      document.getElementById("map-location-label").textContent = `Location: ${here.name}`;
+      document.getElementById("map-jam-label").innerHTML = state.cameraJamSeconds > 0
+        ? `<span class="pill-badge jammed">Camera Jammed: ${Math.ceil(state.cameraJamSeconds)}s</span>`
+        : "";
+
+      let out = "";
+      // Edges between discovered nodes
+      for (const [uId, vId] of state.network.edges) {
+        const u = getNode(uId);
+        const v = getNode(vId);
+        if (!u || !v || (!u.discovered && !v.discovered)) continue;
+        const visibleBoth = u.discovered && v.discovered;
+        out += `<line x1="${u.x}" y1="${u.y}" x2="${v.x}" y2="${v.y}" stroke="${visibleBoth ? "#384a6b" : "#1e2738"}" stroke-width="2" ${visibleBoth ? "" : 'stroke-dasharray="4 4"'} />`;
+      }
+
+      // Discovered nodes
+      for (const n of state.network.nodes) {
+        if (!n.discovered) continue;
+        const isCurrent = n.id === state.currentNodeId;
+        const fill = isCurrent ? "rgba(0, 255, 102, 0.22)" : "#111622";
+        const stroke = isCurrent ? "#00ff66" : (n.locked ? "#00e5ff" : "#7e91b3");
+        const dash = n.locked ? 'stroke-dasharray="4 3"' : "";
+        out += `
+          <g>
+            <circle cx="${n.x}" cy="${n.y}" r="18" fill="${fill}" stroke="${stroke}" stroke-width="2.2" ${dash} />
+            <text x="${n.x}" y="${n.y + 32}" text-anchor="middle" fill="${isCurrent ? "#00ff66" : "#eef3fb"}" font-family="monospace" font-size="11" font-weight="bold">
+              ${n.name}${isCurrent ? " (you)" : ""}
+            </text>
+            ${n.locked ? `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="#00e5ff" font-family="monospace" font-size="11" font-weight="bold">LOCK</text>` : ""}
+            ${!n.locked && n.files.some(f => !f.taken) ? `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="#ffbe0b" font-family="monospace" font-size="11" font-weight="bold">FILE</text>` : ""}
+          </g>
+        `;
+      }
+      svg.innerHTML = out;
+    }
+
+    function renderLogAndTip() {
+      document.getElementById("tip-text").textContent = state.tip;
+      const logEl = document.getElementById("terminal-log");
+      logEl.innerHTML = state.log.map(entry => `<div class="log-line log-${entry.type}">${escapeHtml(entry.text)}</div>`).join("");
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function renderLockPanel() {
+      const panel = document.getElementById("lock-panel");
+      if (!state.activeLockNodeId) {
+        panel.style.display = "none";
+        return;
+      }
+      panel.style.display = "flex";
+      const node = getNode(state.activeLockNodeId);
+      const cfg = LEVELS[state.levelKey];
+      const left = cfg.maxGuesses - state.lockGuesses.length;
+
+      document.getElementById("lock-header").textContent = `${node.name} lock · ${left} ${left === 1 ? "guess" : "guesses"} left`;
+      document.getElementById("lock-rules-label").textContent = `${cfg.len} digits (1-${cfg.maxDigit}), ${cfg.repeats ? "repeats allowed" : "no repeats"}`;
+      document.getElementById("legend-none-text").textContent = cfg.repeats ? "− No more of these" : "− Not in code";
+
+      // Guess history rows
+      const histEl = document.getElementById("guess-history");
+      histEl.innerHTML = state.lockGuesses.map((g, idx) => {
+        const cells = g.code.split("").map((ch, pos) => {
+          const m = g.marks[pos];
+          const cls = m === Mark.RIGHT_SPOT ? "mark-right" : (m === Mark.WRONG_SPOT ? "mark-wrong" : "mark-none");
+          const sym = m === Mark.RIGHT_SPOT ? "●" : (m === Mark.WRONG_SPOT ? "◐" : "−");
+          return `<div class="mark-cell ${cls}"><span class="d-val">${ch}</span><span class="d-sym">${sym}</span></div>`;
+        }).join("");
+        return `<div class="guess-row"><span class="guess-num">#${idx + 1}</span><div class="digit-boxes">${cells}</div></div>`;
+      }).join("");
+
+      // Current code input slots
+      const slotsEl = document.getElementById("code-slots");
+      let slotsHtml = "";
+      for (let i = 0; i < cfg.len; i++) {
+        const val = state.currentDigits[i] || state.revealedDigits[i] || "";
+        slotsHtml += `<div class="code-slot ${val ? "filled" : ""}">${val}</div>`;
+      }
+      slotsEl.innerHTML = slotsHtml;
+
+      const ruledOut = computeRuledOutDigits();
+      const ruledArr = Array.from(ruledOut).sort();
+      document.getElementById("ruled-out-note").textContent = ruledArr.length > 0
+        ? `Ruled out for you: ${ruledArr.join(", ")}`
+        : (cfg.repeats ? "Hard mode: repeated digits allowed" : "Ruled-out digits auto-cross off below");
+
+      // Digit pad (1..maxDigit)
+      const padEl = document.getElementById("digit-pad");
+      let padHtml = "";
+      for (let d = 1; d <= cfg.maxDigit; d++) {
+        const s = String(d);
+        const isOut = ruledOut.has(s);
+        padHtml += `<button type="button" class="pad-btn ${isOut ? "ruled-out" : ""}" data-digit="${s}">${s}</button>`;
+      }
+      padEl.innerHTML = padHtml;
+
+      padEl.querySelectorAll(".pad-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (state.currentDigits.length < cfg.len) {
+            state.currentDigits.push(btn.dataset.digit);
+            renderLockPanel();
+          }
+        });
+      });
+
+      const currentStr = getEffectiveDigits().join("");
+      const ready = currentStr.length === cfg.len;
+      const submitBtn = document.getElementById("btn-submit-code");
+      submitBtn.disabled = !ready;
+      document.getElementById("btn-submit-label").textContent = ready ? `Try ${currentStr}` : "Try this code";
+      document.getElementById("btn-submit-cmd").textContent = ready ? `guess ${currentStr}` : `pick ${cfg.len} digits`;
+    }
+
+    function getEffectiveDigits() {
+      const cfg = LEVELS[state.levelKey];
+      const out = [];
+      for (let i = 0; i < cfg.len; i++) {
+        if (state.currentDigits[i]) out.push(state.currentDigits[i]);
+        else if (state.revealedDigits[i]) out.push(state.revealedDigits[i]);
+      }
+      return out;
+    }
+
+    function renderActionButtons() {
+      const container = document.getElementById("action-buttons");
+      container.innerHTML = "";
+      previewDelta = 0;
+
+      // Mode A: Inside Lock Puzzle
+      if (state.activeLockNodeId) {
+        addActionButton(container, {
+          main: "Hint: reveal one digit",
+          cmd: "hint",
+          costText: "+10 trace",
+          costDelta: 10,
+          isFree: false,
+          onClick: () => runCommand("hint")
+        });
+        addActionButton(container, {
+          main: "Step back to network",
+          cmd: "back",
+          costText: "free",
+          costDelta: 0,
+          isFree: true,
+          onClick: () => runCommand("back")
+        });
+        return;
+      }
+
+      // Mode B: Exploring Network (Only show actions that work right now)
+      const here = getNode(state.currentNodeId);
+      const neighbours = getNeighbours(here.id);
+
+      // 1. Scan / Look around
+      addActionButton(container, {
+        main: "Look around",
+        cmd: "scan",
+        costText: "+4 trace",
+        costDelta: 4,
+        isFree: false,
+        lit: state.levelKey === "tutorial" && state.tutorialStep === 1,
+        onClick: () => runCommand("scan")
+      });
+
+      // 2. Download available files here
+      for (const f of here.files.filter(x => !x.taken)) {
+        addActionButton(container, {
+          main: `Take ${f.name} (£${f.value})`,
+          cmd: `download ${f.name}`,
+          costText: "+10 trace",
+          costDelta: 10,
+          isFree: false,
+          primary: true,
+          lit: state.levelKey === "tutorial" && state.tutorialStep === 4,
+          onClick: () => runCommand(`download ${f.name}`)
+        });
+      }
+
+      // 3. Camera switch if on active camera node
+      if (here.special === "camera" && !here.cameraOff) {
+        addActionButton(container, {
+          main: "Switch off security camera",
+          cmd: "jam",
+          costText: "free · 30s freeze",
+          costDelta: 0,
+          isFree: true,
+          primary: true,
+          onClick: () => runCommand("jam")
+        });
+      }
+
+      // 4. Neighbour actions (Crack locked, or Go to unlocked)
+      for (const n of neighbours) {
+        if (!n.discovered) continue;
+        if (n.locked) {
+          addActionButton(container, {
+            main: `Crack ${n.name}`,
+            cmd: `crack ${n.id}`,
+            costText: "free",
+            costDelta: 0,
+            isFree: true,
+            primary: true,
+            lit: state.levelKey === "tutorial" && state.tutorialStep === 2,
+            onClick: () => runCommand(`crack ${n.id}`)
+          });
+        } else {
+          const isTrip = n.special === "tripwire" && !n.tripwireTriggered;
+          addActionButton(container, {
+            main: `Go to ${n.name}${isTrip ? " (Tripwire!)" : ""}`,
+            cmd: `connect ${n.id}`,
+            costText: isTrip ? "+6 (+15) trace" : "+6 trace",
+            costDelta: isTrip ? 21 : 6,
+            isFree: false,
+            danger: isTrip,
+            onClick: () => runCommand(`connect ${n.id}`)
+          });
+        }
+      }
+
+      // 5. Optional once-per-run Signal Scrub if trace >= 25
+      if (!state.scrubUsed && state.trace >= 25 && state.levelKey !== "tutorial") {
+        addActionButton(container, {
+          main: "Scrub signal (-20 trace)",
+          cmd: "scrub",
+          costText: "1x per run",
+          costDelta: 0,
+          isFree: true,
+          onClick: () => runCommand("scrub")
+        });
+      }
+
+      // 6. Leave / Disconnect
+      addActionButton(container, {
+        main: state.loot > 0 ? `Leave & bank £${state.loot}` : "Leave network",
+        cmd: "disconnect",
+        costText: "free",
+        costDelta: 0,
+        isFree: true,
+        primary: state.loot > 0,
+        lit: state.levelKey === "tutorial" && state.tutorialStep === 5,
+        onClick: () => runCommand("disconnect")
+      });
+    }
+
+    function addActionButton(parent, opts) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "thumb-btn"
+        + (opts.primary ? " primary" : "")
+        + (opts.danger ? " danger-hint" : "")
+        + (opts.lit ? " tutorial-lit" : "");
+
+      btn.innerHTML = `
+        <span class="btn-left">
+          <span class="btn-main">${escapeHtml(opts.main)}</span>
+          <span class="btn-cmd">${escapeHtml(opts.cmd)}</span>
+        </span>
+        <span class="btn-cost ${opts.isFree ? "cost-free" : "cost-trace"}">${escapeHtml(opts.costText)}</span>
+      `;
+
+      const showPreview = () => {
+        previewDelta = opts.costDelta || 0;
+        renderTraceHud();
+      };
+      const clearPreview = () => {
+        previewDelta = 0;
+        renderTraceHud();
+      };
+
+      btn.addEventListener("mouseenter", showPreview);
+      btn.addEventListener("focus", showPreview);
+      btn.addEventListener("mouseleave", clearPreview);
+      btn.addEventListener("blur", clearPreview);
+      btn.addEventListener("click", () => {
+        previewDelta = 0;
+        opts.onClick();
+      });
+
+      parent.appendChild(btn);
+    }
+
+    function renderAll() {
+      renderTraceHud();
+      renderNetworkSvg();
+      renderLogAndTip();
+      renderLockPanel();
+      renderActionButtons();
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ========================================================================
+       6. MODALS, TIMER LOOP & DISCORD SHARE
+       ======================================================================== */
+    function openHelpModal() {
+      pausedByModal = true;
+      document.getElementById("help-modal").classList.remove("hidden");
+    }
+
+    function closeHelpModal() {
+      pausedByModal = false;
+      document.getElementById("help-modal").classList.add("hidden");
+    }
+
+    function openSetupModal() {
+      pausedByModal = true;
+      document.getElementById("select-difficulty").value = state.levelKey;
+      document.getElementById("input-seed").value = state.seed;
+      document.getElementById("check-relaxed").checked = state.relaxed;
+      document.getElementById("setup-modal").classList.remove("hidden");
+    }
+
+    function closeSetupModal() {
+      pausedByModal = false;
+      document.getElementById("setup-modal").classList.add("hidden");
+    }
+
+    function showEndModal() {
+      pausedByModal = true;
+      const modal = document.getElementById("end-modal");
+      const titleEl = document.getElementById("end-title");
+      const reasonEl = document.getElementById("end-reason");
+      const statsEl = document.getElementById("end-stats");
+
+      titleEl.textContent = state.won ? "HEIST COMPLETE — ESCAPED" : "TRACE 100 — CAUGHT";
+      titleEl.style.color = state.won ? "var(--green)" : "var(--red)";
+      reasonEl.textContent = state.endReason;
+
+      statsEl.innerHTML = `
+        <div><strong>Mode:</strong> ${LEVELS[state.levelKey].label} · <strong>Seed:</strong> ${state.seed}</div>
+        <div><strong>Final Trace:</strong> ${Math.floor(state.trace)} / 100</div>
+        <div><strong>Run Loot:</strong> £${state.loot} · <strong>Total Banked:</strong> £${state.bankedTotal}</div>
+        ${state.lastSecretRevealed ? `<div><strong>VAULT Code Was:</strong> ${state.lastSecretRevealed}</div>` : ""}
+      `;
+      document.getElementById("copy-discord-label").textContent = "Copy Result for Discord";
+      modal.classList.remove("hidden");
+    }
+
+    // Wire static controls
+    document.getElementById("btn-text-size").addEventListener("click", () => {
+      document.documentElement.classList.toggle("large-text");
+    });
+    document.getElementById("btn-help").addEventListener("click", openHelpModal);
+    document.getElementById("btn-close-help").addEventListener("click", closeHelpModal);
+    document.getElementById("btn-menu").addEventListener("click", openSetupModal);
+    document.getElementById("btn-close-setup").addEventListener("click", closeSetupModal);
+
+    document.getElementById("btn-daily-seed").addEventListener("click", () => {
+      document.getElementById("input-seed").value = getDailySeedString();
+      if (document.getElementById("select-difficulty").value === "tutorial") {
+        document.getElementById("select-difficulty").value = "standard";
+      }
+    });
+
+    document.getElementById("btn-start-run").addEventListener("click", () => {
+      const lvl = document.getElementById("select-difficulty").value;
+      const seed = document.getElementById("input-seed").value || randomSeedString();
+      const relaxed = document.getElementById("check-relaxed").checked;
+      state = createInitialState(lvl, seed, relaxed, state.bankedTotal, state.tutorialDone);
+      saveState();
+      closeSetupModal();
+      renderAll();
+    });
+
+    document.getElementById("btn-same-map").addEventListener("click", () => {
+      document.getElementById("end-modal").classList.add("hidden");
+      pausedByModal = false;
+      state = createInitialState(state.levelKey, state.seed, state.relaxed, state.bankedTotal, state.tutorialDone);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("btn-new-map").addEventListener("click", () => {
+      document.getElementById("end-modal").classList.add("hidden");
+      pausedByModal = false;
+      const nextLvl = state.levelKey === "tutorial" ? "standard" : state.levelKey;
+      state = createInitialState(nextLvl, randomSeedString(), state.relaxed, state.bankedTotal, state.tutorialDone);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("btn-copy-discord").addEventListener("click", async () => {
+      const outcome = state.won ? `ESCAPED (£${state.loot})` : "CAUGHT (Trace 100)";
+      const shareText = [
+        `> CONNECT // ${LEVELS[state.levelKey].label} [${state.seed}]`,
+        `Status: ${outcome} | Trace: ${Math.floor(state.trace)}/100 | Files: ${state.stats.filesTaken}`,
+        `Play: https://smokeyjay-dev.github.io/smokeyjay-site/connect/`
+      ].join("\n");
+      try {
+        await navigator.clipboard.writeText(shareText);
+        document.getElementById("copy-discord-label").textContent = "Copied to Clipboard!";
+      } catch (_) {
+        document.getElementById("copy-discord-label").textContent = "Ready to Paste!";
+      }
+    });
+
+    document.getElementById("btn-del-digit").addEventListener("click", () => {
+      state.currentDigits.pop();
+      renderLockPanel();
+    });
+
+    document.getElementById("btn-submit-code").addEventListener("click", () => {
+      const str = getEffectiveDigits().join("");
+      runCommand(`guess ${str}`);
+    });
+
+    document.getElementById("cli-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("cli-input");
+      const val = inp.value;
+      inp.value = "";
+      runCommand(val);
+    });
+
+    // Passive trace loop: +0.1/sec, pauses in help/menus, background tab, tutorial, or Relaxed mode
+    setInterval(() => {
+      if (!state || state.gameOver || pausedByModal || document.hidden) return;
+      if (state.relaxed || !LEVELS[state.levelKey].passive) return;
+
+      if (state.cameraJamSeconds > 0) {
+        state.cameraJamSeconds = Math.max(0, state.cameraJamSeconds - 1);
+        renderNetworkSvg();
+        return;
+      }
+
+      addTrace(0.1, "Passive signal trace reached 100.");
+      renderTraceHud();
+      if (!state.gameOver && Math.floor(state.trace) % 5 === 0) {
+        saveState();
+      }
+    }, 1000);
+
+    // Boot
+    state = loadState();
+    renderAll();
+    if (state.gameOver) {
+      showEndModal();
+    }
+  </script>
+</body>
+</html>

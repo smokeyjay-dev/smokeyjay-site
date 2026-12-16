@@ -1,43 +1,77 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Current Projects | SmokeyJay247</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projects — SmokeyJay247</title>
+  <meta name="description" content="Active and shipped games, Python automation utilities, and web projects built by SmokeyJay247." />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <header>
-    <div class="nav-container">
-      <a href="index.html" class="brand">&gt;_ SmokeyJay<span>247</span></a>
-      <nav aria-label="Main Navigation">
-        <ul>
-          <li><a href="index.html">Home</a></li>
-          <li><a href="projects.html" aria-current="page">Current Projects</a></li>
-          <li><a href="upcoming.html">Coming Up</a></li>
-        </ul>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./index.html">smokeyjay@dev:~$ <span class="cursor" aria-hidden="true"></span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="./index.html">Home</a>
+        <a class="active" href="./projects.html">Projects</a>
+        <a href="./upcoming.html">Upcoming</a>
+        <a class="nav-game-cta" href="./connect/">&gt; Play CONNECT</a>
       </nav>
     </div>
   </header>
 
-  <main>
-    <p class="tag-line">// Active Builds &amp; Tools</p>
-    <h1>Current Projects</h1>
-    <p class="lead">
-      Things I've built or am actively developing right now—spanning game dev, Python automation, local media streaming, and community tools.
-    </p>
+  <main class="container">
+    <section class="hero">
+      <div class="terminal-badge">// DIRECTORY: /PROJECTS</div>
+      <h1>Shipped &amp; <span>Active</span> Projects</h1>
+      <p>
+        Every project here solves a real problem or tests a fun mechanic—from playable browser heist puzzles to 24/7 Python home servers and Discord utilities.
+      </p>
+    </section>
 
-    <section id="current-projects-grid" class="grid" aria-label="Current Projects List">
-      <noscript>
-        <p>Enable JavaScript to load the live project cards, or view <code>projects.js</code> directly.</p>
-      </noscript>
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">Project Index</h2>
+        <div class="filter-bar" role="group" aria-label="Filter projects by category">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="games">Games</button>
+          <button class="filter-btn" data-filter="automation">Automation &amp; Bots</button>
+          <button class="filter-btn" data-filter="tools">Tools &amp; Media</button>
+          <button class="filter-btn" data-filter="web">Web</button>
+        </div>
+      </div>
+      <div id="projects-grid" class="cards-grid"></div>
     </section>
   </main>
 
-  <footer>
-    <p>SmokeyJay247 // Built with clean HTML, CSS &amp; JS</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-mono">SmokeyJay247 // Built with plain HTML, CSS &amp; JS</span>
+      <span><a href="./connect/">Play &gt; CONNECT</a> &middot; <a href="https://github.com/smokeyjay-dev/smokeyjay-site" target="_blank" rel="noopener noreferrer">Source</a></span>
+    </div>
   </footer>
 
-  <script src="projects.js"></script>
+  <script src="./projects.js"></script>
+  <script>
+    const grid = document.getElementById("projects-grid");
+    const buttons = document.querySelectorAll(".filter-btn");
+
+    function renderFiltered(category) {
+      const items = category === "all"
+        ? SITE_PROJECTS
+        : SITE_PROJECTS.filter(p => p.category === category);
+      grid.innerHTML = items.map(renderProjectCard).join("");
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        buttons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderFiltered(btn.dataset.filter);
+      });
+    });
+
+    renderFiltered("all");
+  </script>
 </body>
 </html>

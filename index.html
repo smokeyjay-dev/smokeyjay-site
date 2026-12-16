@@ -1,94 +1,97 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmokeyJay247 | Jamie — Builder, Gamer &amp; Tinkerer</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmokeyJay247 — Developer &amp; Builder</title>
+  <meta name="description" content="Portfolio of Jamie (SmokeyJay247) — lightweight web games, Python automation tools, Linux tinkering, and terminal UI builds." />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <header>
-    <div class="nav-container">
-      <a href="index.html" class="brand">&gt;_ SmokeyJay<span>247</span></a>
-      <nav aria-label="Main Navigation">
-        <ul>
-          <li><a href="index.html" aria-current="page">Home</a></li>
-          <li><a href="projects.html">Current Projects</a></li>
-          <li><a href="upcoming.html">Coming Up</a></li>
-        </ul>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./index.html">smokeyjay@dev:~$ <span class="cursor" aria-hidden="true"></span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="active" href="./index.html">Home</a>
+        <a href="./projects.html">Projects</a>
+        <a href="./upcoming.html">Upcoming</a>
+        <a class="nav-game-cta" href="./connect/">&gt; Play CONNECT</a>
       </nav>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <section class="hero">
-      <p class="tag-line">// System Online — Welcome</p>
-      <h1>Hey, I'm Jamie (SmokeyJay247)</h1>
-      <p class="lead">
-        I build practical tools, games, and automation scripts from scratch—mixing a love for gaming, music, and Linux tinkering into projects I actually use every day.
+      <div class="terminal-badge">// SYSTEM ONLINE · LEARN BY BUILDING</div>
+      <h1>Hi, I&rsquo;m <span>Jamie</span> (SmokeyJay247)</h1>
+      <p>
+        I build lightweight, practical software from scratch—browser games, offline Python voice assistants, self-hosted media servers, and clean terminal interfaces without unnecessary bloat.
       </p>
-      <div class="cta-group">
-        <a href="projects.html" class="btn btn-primary">Explore Current Builds</a>
-        <a href="upcoming.html" class="btn btn-secondary">View Roadmap</a>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="./connect/">&gt; Launch CONNECT Heist Game</a>
+        <a class="btn btn-secondary" href="./projects.html">Browse All Projects</a>
+        <a class="btn btn-secondary" href="https://github.com/smokeyjay-dev" target="_blank" rel="noopener noreferrer">GitHub (@smokeyjay-dev)</a>
       </div>
     </section>
 
-    <section aria-labelledby="focus-heading">
-      <h2 id="focus-heading">What I'm Into</h2>
-      <div class="grid">
-        <article class="card">
-          <div>
-            <div class="card-header">
-              <h3>Tech &amp; Automation</h3>
-            </div>
-            <p>
-              Writing Python tools, offline voice assistants, local media servers, and Discord bots that solve real everyday problems without bloated cloud services.
-            </p>
-          </div>
-          <ul class="tech-list">
-            <li>Python</li>
-            <li>C#</li>
-            <li>APIs &amp; Bots</li>
-          </ul>
-        </article>
+    <section class="spotlight-card" aria-label="Featured browser game">
+      <div>
+        <div class="spotlight-eyebrow">// NEW PLAYABLE BROWSER RELEASE</div>
+        <h2>&gt; CONNECT — 3-to-5 Minute Terminal Heist</h2>
+        <p>
+          Slip into a seeded network, crack per-digit locks, grab the target file, and decide whether to disconnect safely or risk a second payload before Trace hits 100. Built for one-thumb mobile play and desktop CLI fans alike—including a shared Daily Heist seed.
+        </p>
+      </div>
+      <div>
+        <a class="btn btn-primary" href="./connect/">Play Now &rarr;</a>
+      </div>
+    </section>
 
-        <article class="card">
-          <div>
-            <div class="card-header">
-              <h3>Linux &amp; Hardware Tinkering</h3>
-            </div>
-            <p>
-              Running Linux Mint (Xfce) on flashed hardware alongside a Windows mini PC—getting maximum performance and custom workflows out of every machine.
-            </p>
-          </div>
-          <ul class="tech-list">
-            <li>Linux Mint</li>
-            <li>Bash</li>
-            <li>Self-Hosted</li>
-          </ul>
-        </article>
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">Featured Builds</h2>
+        <a href="./projects.html">View all projects &rarr;</a>
+      </div>
+      <div id="featured-grid" class="cards-grid"></div>
+    </section>
 
-        <article class="card">
-          <div>
-            <div class="card-header">
-              <h3>Gaming &amp; Music</h3>
-            </div>
-            <p>
-              Developing a cyberpunk mobile tycoon game in Godot, streaming Call of Duty: Warzone via cloud gaming, and making beats on the side.
-            </p>
-          </div>
-          <ul class="tech-list">
-            <li>Godot</li>
-            <li>Warzone</li>
-            <li>Beatmaking</li>
-          </ul>
-        </article>
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">Core Toolkit</h2>
+      </div>
+      <div class="stack-grid">
+        <div class="stack-box">
+          <h4>Languages &amp; Web</h4>
+          <p>Python, GDScript (Godot), C#, HTML5, CSS3, and vanilla JavaScript.</p>
+        </div>
+        <div class="stack-box">
+          <h4>Systems &amp; Environment</h4>
+          <p>Linux (Ubuntu WSL2 &amp; Linux Mint Xfce), Bash scripting, Git, and VS Code.</p>
+        </div>
+        <div class="stack-box">
+          <h4>Design Philosophy</h4>
+          <p>Lightweight open-source tools, zero-framework speed, and high-contrast dark terminal UI.</p>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <p>SmokeyJay247 // Built with clean HTML, CSS &amp; JS</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-mono">SmokeyJay247 // Built with plain HTML, CSS &amp; JS</span>
+      <span><a href="./connect/">Play &gt; CONNECT</a> &middot; <a href="https://github.com/smokeyjay-dev/smokeyjay-site" target="_blank" rel="noopener noreferrer">Source</a></span>
+    </div>
   </footer>
+
+  <script src="./projects.js"></script>
+  <script>
+    const featuredContainer = document.getElementById("featured-grid");
+    if (featuredContainer && Array.isArray(SITE_PROJECTS)) {
+      featuredContainer.innerHTML = SITE_PROJECTS
+        .filter(p => p.featured)
+        .map(renderProjectCard)
+        .join("");
+    }
+  </script>
 </body>
 </html>
