@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBER SYNDICATE // v2.0</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --panel: #0e131d;
+      --panel-alt: #131a27;
+      --border: #1e2d44;
+      --neon: #00ff9c;
+      --cyan: #00e5ff;
+      --amber: #ffb800;
+      --danger: #ff3b6b;
+      --text: #e4f0ff;
+      --muted: #7a8ea8;
+      --mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--mono);
+      background: radial-gradient(circle at top right, #0f1b2d, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+    button, input {
+      font-family: var(--mono);
+    }
+    .hidden { display: none !important; }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(14, 19, 29, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--neon);
+    }
+    .brand span { color: var(--muted); font-size: 0.85rem; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--cyan);
+    }
+    .badge.guest { color: var(--amber); border-color: rgba(255,184,0,0.45); }
+    .badge.saved { color: var(--neon); border-color: rgba(0,255,156,0.4); }
+
+    /* Buttons */
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      transition: 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: rgba(0, 255, 156, 0.14);
+      border-color: var(--neon);
+      color: var(--neon);
+      font-weight: 700;
+    }
+    .btn-danger {
+      background: rgba(255, 59, 107, 0.14);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .btn-amber {
+      background: rgba(255, 184, 0, 0.14);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .btn.active {
+      background: var(--cyan);
+      color: #05080d;
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* Layout */
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .stat-val { font-size: 1.15rem; font-weight: 700; color: var(--neon); margin-top: 2px; }
+    .stat-val.amber { color: var(--amber); }
+    .stat-val.danger { color: var(--danger); }
+
+    /* Progress bar */
+    .heat-wrap {
+      margin: 12px 0;
+    }
+    .heat-bar {
+      height: 10px;
+      background: #0a0f18;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .heat-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--neon), var(--amber), var(--danger));
+      transition: width 0.2s ease;
+    }
+
+    /* Main Clicker */
+    .hack-btn {
+      width: 100%;
+      padding: 20px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      border-radius: 8px;
+      border: 2px solid var(--neon);
+      background: rgba(0, 255, 156, 0.1);
+      color: var(--neon);
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.15s ease;
+      margin: 8px 0 12px;
+    }
+    .hack-btn:hover { box-shadow: 0 0 20px rgba(0, 255, 156, 0.25); }
+    .hack-btn:active { transform: scale(0.985); }
+
+    /* Businesses */
+    .mult-row {
+      display: flex;
+      gap: 6px;
+    }
+    .biz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .biz-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .biz-name { font-weight: 700; font-size: 0.92rem; }
+    .biz-meta { font-size: 0.76rem; color: var(--muted); }
+
+    /* Terminal log */
+    .log {
+      background: #05080d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 170px;
+      overflow-y: auto;
+      font-size: 0.78rem;
+      color: #a9c4e0;
+    }
+    .log-line { margin-bottom: 4px; }
+    .log-line.good { color: var(--neon); }
+    .log-line.warn { color: var(--amber); }
+    .log-line.bad { color: var(--danger); }
+
+    /* Modal / Drawer */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 10, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.16);
+    }
+    .modal h3 {
+      margin: 0 0 10px;
+      color: var(--neon);
+      letter-spacing: 0.06em;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #080c14;
+      color: var(--text);
+    }
+    .notice {
+      font-size: 0.8rem;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      border: 1px solid var(--amber);
+      background: rgba(255, 184, 0, 0.1);
+      color: var(--amber);
+    }
+    .err {
+      color: var(--danger);
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+      min-height: 18px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">CYBER SYNDICATE <span>// v2.0</span></div>
+    <div class="header-actions">
+      <span id="statusBadge" class="badge">NOT SIGNED IN</span>
+      <button id="profileBtn" class="btn hidden">PROFILE</button>
+      <a href="../" class="btn" style="text-decoration:none;">← BACK TO SITE</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Operations -->
+    <section class="card">
+      <h2>
+        <span>Operations Console</span>
+        <span id="aliasDisplay" style="color:var(--muted);font-size:0.78rem;">ALIAS: —</span>
+      </h2>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Credits</div>
+          <div id="moneyVal" class="stat-val">$0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Per Second</div>
+          <div id="cpsVal" class="stat-val">$0/s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Click Power</div>
+          <div id="clickVal" class="stat-val amber">$1</div>
+        </div>
+      </div>
+
+      <button id="hackBtn" class="hack-btn">[ EXECUTE SKIM +$<span id="hackAmt">1</span> ]</button>
+
+      <div class="row" style="margin-bottom:12px;">
+        <button id="upgradeClickBtn" class="btn btn-primary">Upgrade Rig ($25)</button>
+        <button id="coolHeatBtn" class="btn btn-amber">Scrub Logs ($50)</button>
+        <button id="contractBtn" class="btn">Run Contract</button>
+      </div>
+
+      <div class="heat-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;">
+          <span>TRACE / HEAT LEVEL</span>
+          <span id="heatText">0%</span>
+        </div>
+        <div class="heat-bar"><div id="heatFill" class="heat-fill"></div></div>
+      </div>
+
+      <h2 style="margin-top:16px;"><span>Terminal Feed</span></h2>
+      <div id="logBox" class="log"></div>
+    </section>
+
+    <!-- Right Column: Underground Businesses -->
+    <section class="card">
+      <h2>
+        <span>Underground Fronts</span>
+        <span class="mult-row">
+          <button class="btn active" data-mult="1">x1</button>
+          <button class="btn" data-mult="10">x10</button>
+          <button class="btn" data-mult="max">MAX</button>
+        </span>
+      </h2>
+      <div id="bizList" class="biz-list"></div>
+    </section>
+  </main>
+
+  <!-- Auth Gate Modal -->
+  <div id="authModal" class="overlay">
+    <div class="modal">
+      <h3>// SYNDICATE ACCESS</h3>
+      <div class="tabs">
+        <button id="tabSignIn" class="btn active">Sign In</button>
+        <button id="tabSignUp" class="btn">Sign Up</button>
+      </div>
+
+      <div id="aliasField" class="field hidden">
+        <label for="aliasInput">Hacker Alias</label>
+        <input id="aliasInput" type="text" placeholder="SmokeyJay" maxlength="20" />
+      </div>
+      <div class="field">
+        <label for="emailInput">Email</label>
+        <input id="emailInput" type="email" placeholder="agent@example.com" />
+      </div>
+      <div class="field">
+        <label for="passInput">Password</label>
+        <input id="passInput" type="password" placeholder="••••••••" />
+      </div>
+
+      <div id="authErr" class="err"></div>
+
+      <div class="row">
+        <button id="authSubmitBtn" class="btn btn-primary" style="flex:1;">Sign In</button>
+        <button id="guestOpenBtn" class="btn btn-amber">Play as Guest</button>
+      </div>
+      <p style="font-size:0.72rem;color:var(--muted);margin:12px 0 0;">
+        Accounts save locally in this standalone build, or sync to the cloud when you add your Firebase config in <code>firebase-config.js</code>.
+      </p>
+    </div>
+  </div>
+
+  <!-- Guest Warning Modal -->
+  <div id="guestWarnModal" class="overlay hidden">
+    <div class="modal">
+      <h3 style="color:var(--amber);">// UNSAVED GUEST SESSION</h3>
+      <div class="notice">
+        <strong>Heads up:</strong> Guest progress is kept in memory only. Closing or refreshing this tab will wipe your empire with <strong>no save</strong>.
+      </div>
+      <div class="row">
+        <button id="guestConfirmBtn" class="btn btn-amber" style="flex:1;">I Understand — Play</button>
+        <button id="guestBackBtn" class="btn">Back to Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="overlay hidden">
+    <div class="modal">
+      <h3>// AGENT PROFILE</h3>
+      <div id="guestProfileNote" class="notice hidden">
+        You're playing as a <strong>Guest</strong>. Create an account below to migrate and save your current progress!
+      </div>
+
+      <div class="field">
+        <label for="profileAliasInput">Hacker Alias</label>
+        <input id="profileAliasInput" type="text" maxlength="20" />
+      </div>
+      <div class="stats-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="stat-box">
+          <div class="stat-label">Lifetime Earned</div>
+          <div id="statLifetime" class="stat-val">$0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Clicks</div>
+          <div id="statClicks" class="stat-val amber">0</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="saveAliasBtn" class="btn btn-primary">Save Alias</button>
+        <button id="forceSaveBtn" class="btn">Force Save</button>
+        <button id="migrateBtn" class="btn btn-amber hidden">Create Account & Save</button>
+        <button id="signOutBtn" class="btn btn-danger">Sign Out</button>
+        <button id="closeProfileBtn" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BUSINESSES = [
+      { id: "burner", name: "Burner SIM Rack", baseCost: 15, cps: 1, growth: 1.15 },
+      { id: "cafe", name: "Shadow Cyber Cafe", baseCost: 120, cps: 6, growth: 1.15 },
+      { id: "botnet", name: "Proxy Botnet Farm", baseCost: 900, cps: 32, growth: 1.16 },
+      { id: "launder", name: "Arcade Laundromat", baseCost: 5500, cps: 140, growth: 1.16 },
+      { id: "vault", name: "Offshore Data Vault", baseCost: 35000, cps: 680, growth: 1.17 },
+      { id: "corp", name: "Shell Megacorp", baseCost: 220000, cps: 3200, growth: 1.17 }
+    ];
+
+    function defaultState(alias = "Guest") {
+      return {
+        alias,
+        money: 0,
+        lifetime: 0,
+        clicks: 0,
+        clickPower: 1,
+        clickUpgradeCost: 25,
+        heat: 0,
+        owned: { burner: 0, cafe: 0, botnet: 0, launder: 0, vault: 0, corp: 0 }
+      };
+    }
+
+    let state = defaultState();
+    let mode = "none"; // "none" | "guest" | "user"
+    let currentUserEmail = null;
+    let buyMult = 1;
+    let authTab = "signin";
+
+    const fmt = (n) => {
+      if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return "$" + (n / 1e3).toFixed(2) + "K";
+      return "$" + Math.floor(n).toLocaleString();
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function logMsg(msg, cls = "") {
+      const box = el("logBox");
+      const div = document.createElement("div");
+      div.className = "log-line " + cls;
+      const t = new Date().toLocaleTimeString([], { hour12: false });
+      div.textContent = `[${t}] ${msg}`;
+      box.prepend(div);
+      while (box.children.length > 40) box.lastChild.remove();
+    }
+
+    function getCPS() {
+      const raw = BUSINESSES.reduce((sum, b) => sum + (state.owned[b.id] || 0) * b.cps, 0);
+      const heatPenalty = state.heat >= 90 ? 0.5 : 1;
+      return raw * heatPenalty;
+    }
+
+    function costForN(biz, count) {
+      let total = 0;
+      let owned = state.owned[biz.id] || 0;
+      for (let i = 0; i < count; i++) {
+        total += Math.floor(biz.baseCost * Math.pow(biz.growth, owned + i));
+      }
+      return total;
+    }
+
+    function maxAffordable(biz) {
+      let owned = state.owned[biz.id] || 0;
+      let total = 0, count = 0;
+      while (count < 200) {
+        const next = Math.floor(biz.baseCost * Math.pow(biz.growth, owned + count));
+        if (total + next > state.money) break;
+        total += next;
+        count++;
+      }
+      return Math.max(1, count);
+    }
+
+    // Local account store (fallback when Firebase isn't configured)
+    const USERS_KEY = "cyber_syndicate_users_v2";
+    function loadUsers() {
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}"); }
+      catch { return {}; }
+    }
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+    function saveProgress() {
+      if (mode !== "user" || !currentUserEmail) return;
+      const users = loadUsers();
+      if (users[currentUserEmail]) {
+        users[currentUserEmail].save = state;
+        saveUsers(users);
+      }
+    }
+
+    function updateHeader() {
+      const badge = el("statusBadge");
+      if (mode === "guest") {
+        badge.textContent = "GUEST (NO SAVE)";
+        badge.className = "badge guest";
+        el("profileBtn").classList.remove("hidden");
+      } else if (mode === "user") {
+        badge.textContent = "ACCOUNT SYNCED";
+        badge.className = "badge saved";
+        el("profileBtn").classList.remove("hidden");
+      } else {
+        badge.textContent = "NOT SIGNED IN";
+        badge.className = "badge";
+        el("profileBtn").classList.add("hidden");
+      }
+      el("aliasDisplay").textContent = "ALIAS: " + state.alias;
+    }
+
+    function renderBusinesses() {
+      const list = el("bizList");
+      list.innerHTML = "";
+      BUSINESSES.forEach((b) => {
+        const qty = buyMult === "max" ? maxAffordable(b) : buyMult;
+        const cost = costForN(b, qty);
+        const owned = state.owned[b.id] || 0;
+        const row = document.createElement("div");
+        row.className = "biz-item";
+        row.innerHTML = `
+          <div>
+            <div class="biz-name">${b.name} <span style="color:var(--cyan);">x${owned}</span></div>
+            <div class="biz-meta">+${fmt(b.cps)}/s each • Total: ${fmt(owned * b.cps)}/s</div>
+          </div>
+          <button class="btn ${state.money >= cost ? "btn-primary" : ""}" ${state.money < cost ? "disabled" : ""}>
+            Buy ${qty} (${fmt(cost)})
+          </button>
+        `;
+        row.querySelector("button").onclick = () => {
+          if (state.money < cost) return;
+          state.money -= cost;
+          state.owned[b.id] = owned + qty;
+          state.heat = Math.min(100, state.heat + Math.min(8, qty * 0.6));
+          logMsg(`Acquired ${qty}x ${b.name}.`, "good");
+          saveProgress();
+          render();
+        };
+        list.appendChild(row);
+      });
+    }
+
+    function render() {
+      el("moneyVal").textContent = fmt(state.money);
+      el("cpsVal").textContent = fmt(getCPS()) + "/s";
+      el("clickVal").textContent = fmt(state.clickPower);
+      el("hackAmt").textContent = Math.floor(state.clickPower).toLocaleString();
+      el("upgradeClickBtn").textContent = `Upgrade Rig (${fmt(state.clickUpgradeCost)})`;
+      el("upgradeClickBtn").disabled = state.money < state.clickUpgradeCost;
+      el("coolHeatBtn").disabled = state.money < 50 || state.heat <= 0;
+      el("heatText").textContent = `${Math.floor(state.heat)}%` + (state.heat >= 90 ? " [THROTTLED]" : "");
+      el("heatFill").style.width = `${Math.min(100, state.heat)}%`;
+      updateHeader();
+      renderBusinesses();
+    }
+
+    // Gameplay actions
+    el("hackBtn").onclick = () => {
+      state.money += state.clickPower;
+      state.lifetime += state.clickPower;
+      state.clicks += 1;
+      state.heat = Math.min(100, state.heat + 0.4);
+      render();
+    };
+
+    el("upgradeClickBtn").onclick = () => {
+      if (state.money < state.clickUpgradeCost) return;
+      state.money -= state.clickUpgradeCost;
+      state.clickPower = Math.ceil(state.clickPower * 1.5 + 1);
+      state.clickUpgradeCost = Math.floor(state.clickUpgradeCost * 2.1);
+      logMsg(`Upgraded skim rig to ${fmt(state.clickPower)}/click.`, "good");
+      saveProgress();
+      render();
+    };
+
+    el("coolHeatBtn").onclick = () => {
+      if (state.money < 50) return;
+      state.money -= 50;
+      state.heat = Math.max(0, state.heat - 35);
+      logMsg("Scrubbed access logs. Trace reduced.", "warn");
+      saveProgress();
+      render();
+    };
+
+    el("contractBtn").onclick = () => {
+      const success = Math.random() > Math.min(0.6, state.heat / 140);
+      if (success) {
+        const reward = Math.max(30, Math.floor((getCPS() * 12 + state.clickPower * 15) * (0.8 + Math.random() * 0.6)));
+        state.money += reward;
+        state.lifetime += reward;
+        state.heat = Math.min(100, state.heat + 10);
+        logMsg(`Contract cleared! Payout: ${fmt(reward)}.`, "good");
+      } else {
+        const fine = Math.floor(state.money * 0.08);
+        state.money = Math.max(0, state.money - fine);
+        state.heat = Math.min(100, state.heat + 15);
+        logMsg(`Contract burned! Lost ${fmt(fine)} covering tracks.`, "bad");
+      }
+      saveProgress();
+      render();
+    };
+
+    // Buy multiplier tabs
+    document.querySelectorAll("[data-mult]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-mult]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const val = btn.dataset.mult;
+        buyMult = val === "max" ? "max" : Number(val);
+        renderBusinesses();
+      };
+    });
+
+    // Auth UI
+    function setAuthTab(tab) {
+      authTab = tab;
+      el("tabSignIn").classList.toggle("active", tab === "signin");
+      el("tabSignUp").classList.toggle("active", tab === "signup");
+      el("aliasField").classList.toggle("hidden", tab !== "signup");
+      el("authSubmitBtn").textContent = tab === "signup" ? "Create Account" : "Sign In";
+      el("authErr").textContent = "";
+    }
+    el("tabSignIn").onclick = () => setAuthTab("signin");
+    el("tabSignUp").onclick = () => setAuthTab("signup");
+
+    el("authSubmitBtn").onclick = () => {
+      const email = el("emailInput").value.trim().toLowerCase();
+      const pass = el("passInput").value;
+      const alias = el("aliasInput").value.trim() || "Runner";
+      if (!email || pass.length < 4) {
+        el("authErr").textContent = "Enter a valid email and 4+ character password.";
+        return;
+      }
+      const users = loadUsers();
+      if (authTab === "signup") {
+        if (users[email]) {
+          el("authErr").textContent = "Account already exists. Sign in instead.";
+          return;
+        }
+        const migrating = mode === "guest";
+        const newSave = migrating ? { ...state, alias } : defaultState(alias);
+        users[email] = { pass, save: newSave };
+        saveUsers(users);
+        currentUserEmail = email;
+        state = newSave;
+        mode = "user";
+        logMsg(migrating ? "Guest progress migrated to new account!" : `Account created. Welcome, ${alias}.`, "good");
+      } else {
+        if (!users[email] || users[email].pass !== pass) {
+          el("authErr").textContent = "Invalid email or password.";
+          return;
+        }
+        currentUserEmail = email;
+        state = users[email].save || defaultState("Runner");
+        mode = "user";
+        logMsg(`Welcome back, ${state.alias}. Save loaded.`, "good");
+      }
+      el("authModal").classList.add("hidden");
+      render();
+    };
+
+    el("guestOpenBtn").onclick = () => {
+      el("authModal").classList.add("hidden");
+      el("guestWarnModal").classList.remove("hidden");
+    };
+    el("guestBackBtn").onclick = () => {
+      el("guestWarnModal").classList.add("hidden");
+      el("authModal").classList.remove("hidden");
+    };
+    el("guestConfirmBtn").onclick = () => {
+      mode = "guest";
+      currentUserEmail = null;
+      state = defaultState("Guest");
+      el("guestWarnModal").classList.add("hidden");
+      logMsg("Guest session started. Progress will NOT be saved.", "warn");
+      render();
+    };
+
+    // Profile Modal
+    el("profileBtn").onclick = () => {
+      el("profileAliasInput").value = state.alias;
+      el("statLifetime").textContent = fmt(state.lifetime);
+      el("statClicks").textContent = state.clicks.toLocaleString();
+      el("guestProfileNote").classList.toggle("hidden", mode !== "guest");
+      el("migrateBtn").classList.toggle("hidden", mode !== "guest");
+      el("forceSaveBtn").classList.toggle("hidden", mode !== "user");
+      el("profileModal").classList.remove("hidden");
+    };
+    el("closeProfileBtn").onclick = () => el("profileModal").classList.add("hidden");
+    el("saveAliasBtn").onclick = () => {
+      const a = el("profileAliasInput").value.trim();
+      if (a) state.alias = a;
+      saveProgress();
+      logMsg(`Alias updated to ${state.alias}.`, "good");
+      render();
+    };
+    el("forceSaveBtn").onclick = () => {
+      saveProgress();
+      logMsg("Manual save completed.", "good");
+    };
+    el("migrateBtn").onclick = () => {
+      el("profileModal").classList.add("hidden");
+      setAuthTab("signup");
+      el("authModal").classList.remove("hidden");
+    };
+    el("signOutBtn").onclick = () => {
+      saveProgress();
+      mode = "none";
+      currentUserEmail = null;
+      state = defaultState();
+      el("profileModal").classList.add("hidden");
+      el("authModal").classList.remove("hidden");
+      render();
+    };
+
+    // Passive income tick
+    setInterval(() => {
+      if (mode === "none") return;
+      const gain = getCPS() / 2;
+      if (gain > 0) {
+        state.money += gain;
+        state.lifetime += gain;
+      }
+      if (state.heat > 0) state.heat = Math.max(0, state.heat - 0.15);
+      render();
+    }, 500);
+
+    // Autosave for logged-in accounts
+    setInterval(() => {
+      if (mode === "user") saveProgress();
+    }, 5000);
+
+    logMsg("System initialized. Awaiting authentication...");
+    render();
+  </script>
+</body>
+</html>

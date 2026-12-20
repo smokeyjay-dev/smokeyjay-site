@@ -1,6 +1,20 @@
 // Central project data for SmokeyJay247 portfolio
 const SITE_PROJECTS = [
   {
+    id: "cyber-syndicate",
+    title: "> CYBER SYNDICATE // v2.0",
+    category: "games",
+    status: "Live",
+    statusClass: "status-live",
+    featured: true,
+    summary: "A cyberpunk gangster tycoon game built in plain HTML, CSS, and JS. Acquire underground fronts, manage heat/trace, run risky contracts, and save your empire via Sign Up/Profile accounts or jump in with Guest Mode.",
+    tags: ["HTML5", "CSS3", "Vanilla JS", "Tycoon", "Account Save"],
+    playUrl: "./cyber-syndicate/",
+    playLabel: "Play Live in Browser",
+    repoUrl: "https://github.com/smokeyjay-dev/smokeyjay-site/tree/main/cyber-syndicate",
+    repoLabel: "View Source"
+  },
+  {
     id: "connect-heist",
     title: "> CONNECT (Browser Heist Game)",
     category: "games",
