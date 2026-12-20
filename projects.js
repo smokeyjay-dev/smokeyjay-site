@@ -16,13 +16,13 @@ const SITE_PROJECTS = [
   },
   {
     id: "keith-assistant",
-    title: "Keith — Offline Voice Assistant",
+    title: "Keith — Offline Voice Assistant & DJ",
     category: "automation",
     status: "Active Build",
     statusClass: "status-active",
     featured: true,
-    summary: "Lightweight offline Windows voice assistant powered by Vosk speech recognition and pygame audio playback, built for hands-free app launching, music control, and rapid web searches.",
-    tags: ["Python", "Vosk", "pygame", "Offline Speech"],
+    summary: "Lightweight offline Windows voice assistant powered by Vosk speech recognition and pygame audio playback, built for hands-free app launching, rapid web searches, and a dual-mode DJ function with both manual and automatic playback.",
+    tags: ["Python", "Vosk", "pygame", "DJ Mode", "Offline Speech"],
     repoUrl: "https://github.com/smokeyjay-dev",
     repoLabel: "GitHub Profile"
   },
